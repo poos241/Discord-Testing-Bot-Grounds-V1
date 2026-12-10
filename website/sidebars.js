@@ -22,6 +22,24 @@ const sidebars = {
       label: 'Guides',
       items: ['recipes', 'testing', 'checklist'],
     },
+    {
+      type: 'category',
+      label: 'Little Haven Modpack',
+      items: [
+        'little-haven/index',
+        'little-haven/biomes-world',
+        'little-haven/building-decoration',
+        'little-haven/furniture-home',
+        'little-haven/pets-companions',
+        'little-haven/farming-cooking',
+        'little-haven/jobs-trading-travel',
+        'little-haven/quality-of-life',
+        'little-haven/performance',
+        'little-haven/libraries',
+        'little-haven/havenly-nexus',
+        'little-haven/mod-index',
+      ],
+    },
   ],
 };
 
