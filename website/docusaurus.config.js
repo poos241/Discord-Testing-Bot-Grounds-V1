@@ -30,6 +30,22 @@ const config = {
       }),
     ],
   ],
+  // Second docs instance: the Little Haven modpack guide, with its own
+  // sidebar. Same public URLs as before (routeBasePath 'docs/little-haven').
+  plugins: [
+    [
+      '@docusaurus/plugin-content-docs',
+      /** @type {import('@docusaurus/plugin-content-docs').Options} */
+      ({
+        id: 'little-haven',
+        path: 'little-haven-docs',
+        routeBasePath: 'docs/little-haven',
+        sidebarPath: './sidebars-little-haven.js',
+        editUrl:
+          'https://github.com/poos241/Discord-Testing-Bot-Grounds-V1/edit/main/website/',
+      }),
+    ],
+  ],
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
@@ -41,6 +57,13 @@ const config = {
             sidebarId: 'docs',
             position: 'left',
             label: 'Docs',
+          },
+          {
+            type: 'docSidebar',
+            sidebarId: 'littleHaven',
+            docsPluginId: 'little-haven',
+            position: 'left',
+            label: 'Little Haven Modpack',
           },
           {
             href: 'https://github.com/poos241/Discord-Testing-Bot-Grounds-V1',
