@@ -29,7 +29,7 @@ You join with the normal modpack and it just works.
 
 ## Permission nodes
 
-There are five permission nodes. They are granted with
+There are six permission nodes. They are granted with
 `/nexus perms add` (see below) or from the web UI.
 
 | Node | What it lets you do |
@@ -39,6 +39,7 @@ There are five permission nodes. They are granted with
 | `havenly.mc.lock.bypass` | Staff: open, break, or unlock any locked container. |
 | `havenly.mc.edit` | Use `/nexus edit ...` and the edit wand. |
 | `havenly.mc.fly` | Turn on moderator flight with `/nexus fly`. |
+| `havenly.mc.vanish` | Turn on vanish with `/nexus vanish`. |
 
 ## Protecting an area — `/nexus region`
 
@@ -47,9 +48,15 @@ Needs `havenly.mc.region.manage`.
 Regions are boxes marked by two corners. Inside a region, breaking and
 placing blocks is blocked for everyone who does not hold that region's
 build node. Doors, buttons, levers, and containers are also blocked
-unless their toggle is turned on. Explosions, fire spread, and mob
-griefing (for example creepers and endermen) are blocked inside regions
-too. If regions overlap, any region that says no wins.
+unless their toggle is turned on. Mobs do not spawn inside a region
+unless its mobs toggle is turned on. Explosions, fire spread, lightning
+starting fires, and mob griefing (for example creepers and endermen)
+are blocked inside regions too. If regions overlap, any region that
+says no wins.
+
+When a region is created, a glowing particle border draws around its
+edges for about 30 seconds so everyone can see what is protected.
+`/nexus region show <name>` draws it again any time.
 
 | Command | What it does | Example |
 |---|---|---|
@@ -58,7 +65,9 @@ too. If regions overlap, any region that says no wins.
 | `/nexus region create <name>` | Create a region from pos1 and pos2. | `/nexus region create Main_Spawn` |
 | `/nexus region delete <name>` | Delete a region. | `/nexus region delete Main_Spawn` |
 | `/nexus region list` | List all regions the mod knows about. | `/nexus region list` |
-| `/nexus region toggle <name> <doors\|buttons\|containers\|levers> <true\|false>` | Let everyone use one thing inside a region. Everything else stays blocked. | `/nexus region toggle Main_Spawn containers true` |
+| `/nexus region info <name>` | Show a region's corners, toggles, build permission, and any regions overlapping it. | `/nexus region info Main_Spawn` |
+| `/nexus region show <name>` | Draw the region's outline with particles for about 30 seconds. | `/nexus region show Main_Spawn` |
+| `/nexus region toggle <name> <doors\|buttons\|containers\|levers\|mobs> <true\|false>` | Let everyone use one thing inside a region, or let mobs spawn there. Everything else stays blocked. | `/nexus region toggle Main_Spawn containers true` |
 
 Worked example — protect spawn, then let players open chests there:
 
@@ -72,8 +81,11 @@ Worked example — protect spawn, then let players open chests there:
 Now nobody can break or place blocks in Main_Spawn unless they hold
 `havenly.mc.region.build`, but anyone can open containers there. If
 someone tries to break a block inside the region without the build
-permission, they see "You can't break or place blocks here." in chat
-and the block stays put.
+permission, they see "You can't break or place blocks here. Blocked by:
+Main_Spawn (needs havenly.mc.region.build)." in chat and the block stays
+put. The message names the region that blocked them, so if a spot is
+inside an overlapping region with a different build permission, the
+message says which one.
 
 Region changes are refused while the web UI is down.
 
@@ -137,15 +149,19 @@ your region corners, and the other way round.
 | `/nexus edit show` | Draw the selection edges with particles for a few seconds, so you can see what you picked. | `/nexus edit show` |
 | `/nexus edit clear` | Clear your selection, clipboard, and undo history. | `/nexus edit clear` |
 
-**The wand.** Run `/nexus edit wand` to arm it. While it is armed
-**and** you are holding a wooden axe (the wand item — the server can
-change it in the config), left-click a block to set pos1 and
+**The wand.** Run `/nexus edit wand` to arm it. Arming **gives you a
+wooden axe** called "Nexus Edit Wand" (enchanted) if you do not already
+carry one — if your inventory is full, it tells you and does not arm.
+While the wand is armed **and** you are holding the wand item (the
+server can change it in the config), left-click a block to set pos1 and
 right-click a block to set pos2. The wand **stays armed** until you run
 `/nexus edit wand` again to turn it off, so one arming covers as many
-selections as you need. Holding the axe without arming the wand does
-nothing, and arming the wand while holding something else does nothing
-— both have to be true, so you do not set corners by accident while
-chopping wood.
+selections as you need, and it **stays armed if you log out and back
+in**. Disarming keeps the axe — you just cannot set corners with it
+until you arm the wand again. Holding the axe without arming the wand
+does nothing, and arming the wand while holding something else does
+nothing — both have to be true, so you do not set corners by accident
+while chopping wood.
 
 ### Changing blocks
 
@@ -212,9 +228,29 @@ Adventure mode, without changing your game mode.
 | `/nexus fly off` | Turn flight off. | `/nexus fly off` |
 | `/nexus fly info` | Show whether you can fly right now and whether you are flying. | `/nexus fly info` |
 
-Flight is session-only. It is turned off when you log out, and it is
-taken away at once if the fly node is removed from you — even while
-you are in the air.
+Flight is remembered. It stays on when you log out and back in, when
+you die and respawn, and when you switch to Creative and back to
+Survival. It is taken away at once if the fly node is removed from
+you — even while you are in the air. `/nexus fly info` also reports
+whether flight is saved as on.
+
+## Vanish — `/nexus vanish`
+
+Needs `havenly.mc.vanish`. This is the standalone Nexus vanish — not
+the admin stick's vanish, which is separate and unchanged.
+
+| Command | What it does | Example |
+|---|---|---|
+| `/nexus vanish` | Turn vanish on if it is off, off if it is on. | `/nexus vanish` |
+| `/nexus vanish on` | Turn vanish on. | `/nexus vanish on` |
+| `/nexus vanish off` | Turn vanish off. | `/nexus vanish off` |
+| `/nexus vanish info` | Show whether vanish is on. | `/nexus vanish info` |
+
+Vanish makes you invisible **and** hides the items you are holding and
+wearing from everyone else — armour and held items do not show up. It
+is remembered the same way flight is: it stays on when you log out and
+back in, when you die and respawn, and when you change game mode. It
+is taken away if the vanish node is removed from you.
 
 ## Relay — `/mcrelay`
 
@@ -259,8 +295,8 @@ Click the same chest.
 ```
 /nexus edit wand
 ```
-Hold a wooden axe. Left-click one corner, right-click the opposite
-corner. Then:
+The wand hands you the Nexus Edit Wand axe. Left-click one corner,
+right-click the opposite corner. Then:
 
 ```
 /nexus edit set air
@@ -283,3 +319,12 @@ They can then use `/nexus edit ...` and the wand. Take it away with
 
 They can then use `/nexus fly`. Removing the node turns their flight
 off at once.
+
+### Give someone vanish
+
+```
+/nexus perms add moonworlf havenly.mc.vanish
+```
+
+They can then use `/nexus vanish`. Removing the node turns their
+vanish off.
