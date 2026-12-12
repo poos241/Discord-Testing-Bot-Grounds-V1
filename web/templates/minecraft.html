@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        Minecraft Chat | Little Haven
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/dashboard.css') }}"
+    >
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/havenly-theme.css') }}">
+</head>
+
+
+<body class="havenly-theme">
+
+<div class="app">
+
+
+    <!-- =====================================================
+         SIDEBAR
+    ====================================================== -->
+
+    <aside class="sidebar" id="minecraft-sidebar">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+                <img src="{{ url_for('static', filename='img/little-haven-web-pfp.webp') }}" alt="Little Haven" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">
+            </div>
+
+            <div>
+
+                <div class="brand-title">
+                    Little Haven
+                </div>
+
+                <div class="brand-subtitle">
+                    Discord Dashboard
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="sidebar-section">
+
+            <div class="sidebar-label">
+                SERVER
+            </div>
+
+
+            {% if web_can('web:view_dashboard', guild_id) %}
+<a
+                href="/servers/{{ guild_id }}/dashboard"
+                class="nav-item"
+            >
+                <span>◉</span>
+                Server
+            </a>
+{% endif %}
+
+
+            {% if web_can('web:view_members', guild_id) %}
+<a
+                href="/servers/{{ guild_id }}/members"
+                class="nav-item"
+            >
+                <span>♙</span>
+                Members
+            </a>
+{% endif %}
+
+
+            {% if web_can('web:view_channels', guild_id) %}
+<a
+                href="/servers/{{ guild_id }}/channels"
+                class="nav-item"
+            >
+                <span>▤</span>
+                Channels
+            </a>
+{% endif %}
+
+
+            <a
+                href="/servers/{{ guild_id }}/roles"
+                class="nav-item"
+            >
+                <span>◆</span>
+                Roles
+            </a>
+
+        </div>
+
+
+        <div class="sidebar-section">
+
+            <div class="sidebar-label">
+                MANAGEMENT
+            </div>
+
+            <a
+                href="/servers/{{ guild_id }}/permissions?tab=logger"
+                class="nav-item"
+            >
+                <span>⚙</span>
+                Settings
+            </a>
+
+            {% if web_can('web:manage_logs', guild_id) %}
+            <a
+                href="/servers/{{ guild_id }}/sticky"
+                class="nav-item"
+            >
+                <span>📌</span>
+                Sticky Messages
+            </a>
+            {% endif %}
+
+            {% if web_can('web:manage_logs', guild_id) %}
+            <a
+                href="/servers/{{ guild_id }}/minecraft"
+                class="nav-item active"
+                aria-current="page"
+                id="nav-minecraft"
+            >
+                <span>⛏</span>
+                Minecraft Chat
+            </a>
+            {% endif %}
+
+        </div>
+
+
+        <div class="sidebar-bottom">
+
+            <div class="bot-status">
+
+                <span
+                    class="status-dot online"
+                ></span>
+
+                <div>
+
+                    <strong>
+                        Discord Connected
+                    </strong>
+
+                    <small>
+                        Bot online
+                    </small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+
+
+    <!-- =====================================================
+         MAIN
+    ====================================================== -->
+
+    <main class="main">
+    {% include "server_nav.html" %}
+
+
+        <header class="topbar members-topbar">
+
+            <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="minecraft-sidebar">&#9776;</button>
+
+            <div class="members-topbar-titles">
+
+                <div class="members-eyebrow">
+                    Little Haven
+                </div>
+
+                <div class="page-title">
+                    Minecraft Chat
+                </div>
+
+                <div
+                    class="page-subtitle"
+                    id="server-name"
+                >
+                    Loading server...
+                </div>
+
+            </div>
+
+
+            <div class="topbar-actions">
+
+                <a
+                    href="/servers"
+                    class="dash-topbar-link"
+                >
+                    &larr; All servers
+                </a>
+
+                <button
+                    class="icon-button"
+                    onclick="loadAll(true)"
+                    title="Refresh"
+                >
+                    ↻
+                </button>
+
+            </div>
+
+        </header>
+
+
+
+        <section class="content members-page">
+
+{% set hv_eyebrow = "LITTLE HAVEN · MINECRAFT" %}
+        {% set hv_title = "Minecraft Chat" %}
+        {% set hv_desc = "Live chat with the Minecraft server — messages here, in-game, and in the Discord relay channel are all the same conversation." %}
+        {% include "hv_hero.html" %}
+
+            <div id="minecraft-alert" role="alert" hidden></div>
+
+            <!-- =============================================
+                 RELAY STATUS (no channel set = relay paused)
+            ============================================== -->
+
+            <section class="hv-card" id="minecraft-status-card">
+
+                <h2>Relay status</h2>
+
+                <p class="hv-lede" id="minecraft-status-line">
+                    Loading&hellip;
+                </p>
+
+                <p class="hv-hint" id="minecraft-channel-line"></p>
+
+                <p class="hv-hint">
+                    Online right now: <span id="minecraft-players">—</span>
+                </p>
+
+            </section>
+
+            <!-- =============================================
+                 RELAY SETTINGS (channel picker)
+            ============================================== -->
+
+            <section class="hv-card" id="minecraft-settings-card">
+
+                <h2>Relay channel</h2>
+
+                <p class="hv-lede">
+                    Pick the Discord channel the relay lives in.
+                    Minecraft chat shows up there, and anything typed
+                    there shows up in-game. Until a channel is picked,
+                    the relay is paused: messages are still saved here,
+                    but nothing goes to Discord.
+                </p>
+
+                <form id="minecraft-settings-form">
+
+                    <label for="minecraft-channel">Discord channel</label>
+                    <select id="minecraft-channel" class="hv-input">
+                        <option value="">Loading channels&hellip;</option>
+                    </select>
+
+                    <label>
+                        <input
+                            type="checkbox"
+                            id="minecraft-enabled"
+                            checked
+                        >
+                        Relay enabled
+                    </label>
+
+                    <p class="hv-hint">
+                        Turning the relay off pauses the Discord leg
+                        only — the web chat and the in-game poll keep
+                        working.
+                    </p>
+
+                    <div>
+                        <button
+                            type="submit"
+                            class="hv-btn hv-btn-primary"
+                            id="minecraft-settings-submit"
+                        >
+                            Save relay settings
+                        </button>
+                    </div>
+
+                </form>
+
+            </section>
+
+            <!-- =============================================
+                 ACCOUNT LINKING (link channel + reports)
+            ============================================== -->
+
+            <section class="hv-card" id="minecraft-link-card">
+
+                <h2>Minecraft account linking</h2>
+
+                <p class="hv-lede">
+                    Players link their Discord account to their
+                    Minecraft account from the linking channel.
+                    Reports about a linked account land in the
+                    report channel and ping the report role.
+                    Unlink requests ping the unlink-request role
+                    instead (pick one below -- until then, they
+                    only DM Emily). Reports marked done move to
+                    the done list, and a done notice is posted in
+                    the done channel.
+                </p>
+
+                <form id="minecraft-link-form">
+
+                    <label for="minecraft-link-channel">Linking channel</label>
+                    <select id="minecraft-link-channel" class="hv-input">
+                        <option value="">Loading channels&hellip;</option>
+                    </select>
+
+                    <label for="minecraft-report-channel">Report channel</label>
+                    <select id="minecraft-report-channel" class="hv-input">
+                        <option value="">Loading channels&hellip;</option>
+                    </select>
+
+                    <label for="minecraft-report-role">Report role</label>
+                    <select id="minecraft-report-role" class="hv-input">
+                        <option value="">Loading roles&hellip;</option>
+                    </select>
+                    <input
+                        id="minecraft-report-role-id"
+                        class="hv-input"
+                        type="text"
+                        inputmode="numeric"
+                        placeholder="Role ID (roles could not be loaded)"
+                        hidden
+                    >
+
+                    <label for="minecraft-unlink-role">Unlink-request role</label>
+                    <select id="minecraft-unlink-role" class="hv-input">
+                        <option value="">Loading roles&hellip;</option>
+                    </select>
+                    <input
+                        id="minecraft-unlink-role-id"
+                        class="hv-input"
+                        type="text"
+                        inputmode="numeric"
+                        placeholder="Role ID (roles could not be loaded)"
+                        hidden
+                    >
+
+                    <label for="minecraft-done-channel">Done channel</label>
+                    <select id="minecraft-done-channel" class="hv-input">
+                        <option value="">Loading channels&hellip;</option>
+                    </select>
+
+                    <p class="hv-hint">
+                        Pick "No channel" to clear a channel, or "No
+                        role" to clear the role.
+                    </p>
+
+                    <div>
+                        <button
+                            type="submit"
+                            class="hv-btn hv-btn-primary"
+                            id="minecraft-link-submit"
+                        >
+                            Save linking settings
+                        </button>
+                        <button
+                            type="button"
+                            class="hv-btn"
+                            id="minecraft-link-post"
+                        >
+                            Post linking embed
+                        </button>
+                    </div>
+
+                </form>
+
+                <h3 style="margin-top:16px;">Linked accounts</h3>
+
+                <div id="minecraft-links-list">
+                    Loading&hellip;
+                </div>
+
+                <h3 style="margin-top:16px;">Recent reports</h3>
+
+                <div id="minecraft-reports-list">
+                    Loading&hellip;
+                </div>
+
+                <h3 style="margin-top:16px;">Done reports</h3>
+
+                <div id="minecraft-done-reports-list">
+                    Loading&hellip;
+                </div>
+
+            </section>
+
+            <!-- =============================================
+                 HAVENLY NEXUS PERMISSIONS
+            ============================================== -->
+
+            <section class="hv-card" id="minecraft-nexus-card">
+
+                <h2>Havenly Nexus permissions</h2>
+
+                <p class="hv-lede">
+                    Who can create protected regions in Minecraft,
+                    and who holds the other Nexus permission nodes.
+                    These live in the same custom permission system
+                    as the bot commands, and resolve through each
+                    player's linked Discord account — unlinking
+                    removes their Minecraft permissions until they
+                    link again.
+                </p>
+
+                <h3>Region managers</h3>
+
+                <div id="minecraft-nexus-managers">
+                    Loading&hellip;
+                </div>
+
+                <form id="minecraft-nexus-manager-form" style="margin-top:8px;">
+
+                    <label for="minecraft-nexus-manager-pick">Add a region manager</label>
+                    <select id="minecraft-nexus-manager-pick" class="hv-input">
+                        <option value="">Pick a linked account&hellip;</option>
+                    </select>
+
+                    <div>
+                        <button
+                            type="submit"
+                            class="hv-btn hv-btn-primary"
+                            id="minecraft-nexus-manager-submit"
+                        >
+                            Add region manager
+                        </button>
+                    </div>
+
+                </form>
+
+                <h3 style="margin-top:16px;">Minecraft permissions</h3>
+
+                <div id="minecraft-nexus-permissions">
+                    Loading&hellip;
+                </div>
+
+            </section>
+
+            <!-- =============================================
+                 SCHEMATICS (.schem files, edit node only)
+            ============================================== -->
+
+            <section class="hv-card" id="minecraft-schematics-card">
+
+                <h2>Schematics</h2>
+
+                <p class="hv-lede">
+                    WorldEdit schematic files shared between this
+                    page and the server. Upload a .schem file here
+                    and it can be loaded in-game; schematics saved
+                    in-game show up here to download. You need the
+                    havenly.mc.edit permission to use this card.
+                    Files up to 16 MB. Uploading a name you already
+                    own replaces your schematic; names owned by
+                    someone else are refused.
+                </p>
+
+                <p class="hv-hint" id="minecraft-schematics-note">
+                    Loading&hellip;
+                </p>
+
+                <form id="minecraft-schematics-form" hidden>
+
+                    <label for="minecraft-schematics-file">Schematic file (.schem)</label>
+                    <input
+                        id="minecraft-schematics-file"
+                        class="hv-input"
+                        type="file"
+                        accept=".schem"
+                        required
+                    >
+
+                    <label for="minecraft-schematics-name">Name (optional -- defaults to the file name)</label>
+                    <input
+                        id="minecraft-schematics-name"
+                        class="hv-input"
+                        type="text"
+                        maxlength="128"
+                        placeholder="e.g. spawn fountain"
+                        autocomplete="off"
+                    >
+
+                    <div>
+                        <button
+                            type="submit"
+                            class="hv-btn hv-btn-primary"
+                            id="minecraft-schematics-submit"
+                        >
+                            Upload schematic
+                        </button>
+                    </div>
+
+                </form>
+
+                <h3 style="margin-top:16px;">Stored schematics</h3>
+
+                <div id="minecraft-schematics-list">
+                    Loading&hellip;
+                </div>
+
+            </section>
+
+            <!-- =============================================
+                 SERVER STATUS BOARD
+            ============================================== -->
+
+            <section class="hv-card" id="minecraft-status-board-card">
+
+                <h2>Server status board</h2>
+
+                <p class="hv-lede">
+                    The Helper posts a status embed in this channel
+                    and refreshes it on a timer, so members can see
+                    at a glance whether the server is up and who is
+                    online.
+                </p>
+
+                <form id="minecraft-status-form">
+
+                    <label for="minecraft-status-channel">Status channel</label>
+                    <select id="minecraft-status-channel" class="hv-input">
+                        <option value="">Loading channels&hellip;</option>
+                    </select>
+
+                    <label for="minecraft-status-interval">Refresh every (minutes)</label>
+                    <input
+                        id="minecraft-status-interval"
+                        class="hv-input"
+                        type="number"
+                        min="1"
+                        max="60"
+                        step="1"
+                        value="5"
+                    >
+
+                    <label>
+                        <input
+                            type="checkbox"
+                            id="minecraft-status-enabled"
+                        >
+                        Status board enabled
+                    </label>
+
+                    <p class="hv-hint">
+                        Clearing the status channel turns the board
+                        off. The interval must be between 1 and 60
+                        minutes.
+                    </p>
+
+                    <div>
+                        <button
+                            type="submit"
+                            class="hv-btn hv-btn-primary"
+                            id="minecraft-status-submit"
+                        >
+                            Save status settings
+                        </button>
+                        <button
+                            type="button"
+                            class="hv-btn"
+                            id="minecraft-status-post"
+                        >
+                            Post status embed now
+                        </button>
+                        <button
+                            type="button"
+                            class="hv-btn"
+                            id="minecraft-status-stop"
+                        >
+                            Stop
+                        </button>
+                    </div>
+
+                </form>
+
+            </section>
+
+            <!-- =============================================
+                 CHAT LOG + SEND BOX
+            ============================================== -->
+
+            <section class="hv-card" id="minecraft-chat-card">
+
+                <h2>Chat</h2>
+
+                <p class="hv-lede" id="minecraft-chat-lede">
+                    Loading&hellip;
+                </p>
+
+                <div
+                    id="minecraft-log"
+                    style="max-height:420px;overflow-y:auto;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:12px;"
+                ></div>
+
+                <form id="minecraft-send-form" style="margin-top:12px;">
+
+                    <label for="minecraft-message">Send a message to Minecraft</label>
+                    <div style="display:flex;gap:8px;">
+                        <input
+                            id="minecraft-message"
+                            class="hv-input"
+                            type="text"
+                            maxlength="500"
+                            placeholder="Type a message for in-game chat..."
+                            autocomplete="off"
+                            style="flex:1;"
+                            required
+                        >
+                        <button
+                            type="submit"
+                            class="hv-btn hv-btn-primary"
+                            id="minecraft-send-submit"
+                        >
+                            Send
+                        </button>
+                    </div>
+                    <div class="hv-hint" id="minecraft-count">0 / 500</div>
+
+                </form>
+
+                <p class="hv-hint">
+                    Messages sent here appear in-game as
+                    <code>[Discord] Your name: ...</code> and in the
+                    Discord relay channel as
+                    <code>[Server] Your name: ...</code>. Chat is
+                    kept for 7 days.
+                </p>
+
+            </section>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script>
+(() => {
+    const guildId = '{{ guild_id }}';
+    let csrfToken = '';
+    let channels = [];
+    let roles = [];
+    let lastId = 0;
+    let knownIds = new Set();
+    let pollTimer = null;
+    let linkLoaded = false;
+    let statusBoardLoaded = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function showAlert(text, ok) {
+        const el = $('minecraft-alert');
+        el.hidden = !text;
+        el.textContent = text || '';
+        el.style.color = ok ? '' : '#ff9d9d';
+    }
+
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function sourceLabel(source) {
+        if (source === 'minecraft') return 'Minecraft';
+        if (source === 'discord') return 'Discord';
+        return 'Website';
+    }
+
+    function renderMessage(msg) {
+        const time = new Date(msg.sent_at_ms).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+        return '<div class="mc-line" data-id="' + msg.id + '">'
+            + '<span class="mc-time" style="opacity:.6;">' + esc(time) + '</span> '
+            + '<span class="mc-source" style="opacity:.6;">[' + esc(sourceLabel(msg.source)) + ']</span> '
+            + '<strong>' + esc(msg.author_name) + ':</strong> '
+            + '<span>' + esc(msg.message) + '</span>'
+            + '</div>';
+    }
+
+    function appendMessages(messages, replace) {
+        const log = $('minecraft-log');
+        const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+        if (replace) {
+            log.innerHTML = '';
+            knownIds = new Set();
+        }
+        let added = 0;
+        for (const msg of messages) {
+            if (knownIds.has(msg.id)) continue;
+            knownIds.add(msg.id);
+            lastId = Math.max(lastId, msg.id);
+            log.insertAdjacentHTML('beforeend', renderMessage(msg));
+            added++;
+        }
+        if (added && (replace || atBottom)) {
+            log.scrollTop = log.scrollHeight;
+        }
+        return added;
+    }
+
+    function renderSettings(settings, channelList) {
+        channels = channelList || [];
+        const select = $('minecraft-channel');
+        const current = settings.channel_id || '';
+        select.innerHTML = '<option value="">No channel — relay paused</option>';
+        for (const ch of channels) {
+            const opt = document.createElement('option');
+            opt.value = ch.id;
+            opt.textContent = '#' + ch.name + (ch.category ? ' (' + ch.category + ')' : '');
+            if (ch.id === String(current)) opt.selected = true;
+            select.appendChild(opt);
+        }
+        $('minecraft-enabled').checked = settings.enabled !== false;
+        const line = $('minecraft-channel-line');
+        if (!current) {
+            line.textContent = 'No Discord channel set — the relay is paused. Minecraft messages are saved here but are not sent to Discord. Pick a channel above to turn it on.';
+        } else {
+            const ch = channels.find((c) => c.id === String(current));
+            line.textContent = 'Relay channel: #' + (ch ? ch.name : current)
+                + (settings.enabled === false ? ' (relay paused — disabled)' : '');
+        }
+    }
+
+    function renderStatus(status) {
+        const line = $('minecraft-status-line');
+        const count = (status.players || []).length;
+        const max = status.max_players;
+        const names = (status.players || []).map((p) => p.name).join(', ');
+        let playersText;
+        if (max != null) {
+            playersText = count + ' / ' + max + ' players online';
+            if (names) playersText = names + ' (' + playersText + ')';
+        } else {
+            playersText = names || 'No players listed';
+        }
+        if (status.online) {
+            line.textContent = 'Minecraft server is online.';
+            $('minecraft-players').textContent = playersText;
+        } else {
+            line.textContent = 'Minecraft server is offline or unreachable (no poll in the last 60 seconds).';
+            $('minecraft-players').textContent = '—';
+        }
+        // The status-board card is populated once (and after a
+        // save), never on every poll, so a typed interval is
+        // never clobbered.
+        if (!statusBoardLoaded) {
+            renderStatusBoard(status);
+            statusBoardLoaded = true;
+        }
+    }
+
+    function fillSelect(select, items, current, noneLabel, labelFn) {
+        select.innerHTML = '';
+        const none = document.createElement('option');
+        none.value = '';
+        none.textContent = noneLabel;
+        select.appendChild(none);
+        for (const item of items) {
+            const opt = document.createElement('option');
+            opt.value = item.id;
+            opt.textContent = labelFn(item);
+            if (String(item.id) === String(current)) opt.selected = true;
+            select.appendChild(opt);
+        }
+    }
+
+    function channelLabel(ch) {
+        return '#' + ch.name + (ch.category ? ' (' + ch.category + ')' : '');
+    }
+
+    function fillRolePicker(selectId, inputId, roleList, current) {
+        const roleSelect = $(selectId);
+        const roleInput = $(inputId);
+        if (roleList && roleList.length) {
+            roleSelect.hidden = false;
+            roleInput.hidden = true;
+            fillSelect(roleSelect, roleList, current || '', 'No role', (r) => '@' + r.name);
+        } else {
+            // No roles from the bridge: fall back to a typed role id.
+            roleSelect.hidden = true;
+            roleInput.hidden = false;
+            if (document.activeElement !== roleInput) {
+                roleInput.value = current || '';
+            }
+        }
+    }
+
+    function renderLinkSettings(settings, channelList, roleList) {
+        if (channelList && channelList.length) channels = channelList;
+        fillSelect($('minecraft-link-channel'), channels, settings.link_channel_id || '', 'No channel', channelLabel);
+        fillSelect($('minecraft-report-channel'), channels, settings.report_channel_id || '', 'No channel', channelLabel);
+        fillSelect($('minecraft-done-channel'), channels, settings.done_channel_id || '', 'No channel', channelLabel);
+        fillRolePicker('minecraft-report-role', 'minecraft-report-role-id', roleList, settings.report_role_id);
+        fillRolePicker('minecraft-unlink-role', 'minecraft-unlink-role-id', roleList, settings.unlink_request_role_id);
+    }
+
+    function renderStatusBoard(settings) {
+        fillSelect($('minecraft-status-channel'), channels, settings.status_channel_id || '', 'No channel — board off', channelLabel);
+        const interval = $('minecraft-status-interval');
+        if (document.activeElement !== interval) {
+            interval.value = settings.status_interval_minutes || 5;
+        }
+        $('minecraft-status-enabled').checked = settings.status_enabled === true;
+    }
+
+    let nexusLinks = [];
+
+    function renderLinks(data) {
+        const list = $('minecraft-links-list');
+        const links = data.links || [];
+        nexusLinks = links;
+        list.innerHTML = '';
+        if (!links.length) {
+            list.textContent = 'No accounts linked yet.';
+        } else {
+            for (const link of links) {
+                const when = link.linked_at_ms ? new Date(link.linked_at_ms).toLocaleDateString() : '';
+                const div = document.createElement('div');
+                const span = document.createElement('span');
+                span.textContent = link.mc_name + ' — Discord ' + link.discord_id + (when ? ' — linked ' + when : '');
+                div.appendChild(span);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'hv-btn';
+                btn.textContent = 'Unlink';
+                btn.style.marginLeft = '8px';
+                btn.addEventListener('click', () => unlinkLink(link.discord_id, link.mc_name));
+                div.appendChild(btn);
+                list.appendChild(div);
+            }
+        }
+        const reportsEl = $('minecraft-reports-list');
+        const reports = data.reports || [];
+        reportsEl.innerHTML = '';
+        if (!reports.length) {
+            reportsEl.textContent = 'No reports yet.';
+        } else {
+            for (const report of reports) {
+                const when = report.created_at_ms ? new Date(report.created_at_ms).toLocaleDateString() : '';
+                const div = document.createElement('div');
+                const span = document.createElement('span');
+                span.textContent = (report.discord_name || ('Discord ' + report.discord_id))
+                    + (report.mc_name ? ' (' + report.mc_name + ')' : '')
+                    + ': ' + report.reason + (when ? ' — ' + when : '');
+                div.appendChild(span);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'hv-btn';
+                btn.textContent = 'Mark done';
+                btn.style.marginLeft = '8px';
+                btn.addEventListener('click', () => markReportDone(report.id));
+                div.appendChild(btn);
+                reportsEl.appendChild(div);
+            }
+        }
+        const doneEl = $('minecraft-done-reports-list');
+        const doneReports = data.done_reports || [];
+        doneEl.innerHTML = '';
+        if (!doneReports.length) {
+            doneEl.textContent = 'No reports marked done yet.';
+        } else {
+            for (const report of doneReports) {
+                const when = report.done_at_ms ? new Date(report.done_at_ms).toLocaleDateString() : '';
+                const div = document.createElement('div');
+                div.textContent = (report.discord_name || ('Discord ' + report.discord_id))
+                    + (report.mc_name ? ' (' + report.mc_name + ')' : '')
+                    + ': ' + report.reason
+                    + (report.done_by_name ? ' — done by ' + report.done_by_name : '')
+                    + (when ? ' — ' + when : '');
+                doneEl.appendChild(div);
+            }
+        }
+    }
+
+    async function getJson(url) {
+        const r = await fetch(url, {credentials: 'same-origin'});
+        return r.json();
+    }
+
+    async function loadChat(initial) {
+        const data = await getJson('/api/minecraft/' + guildId + '/chat?after=' + lastId + '&limit=50');
+        if (!data || !data.ok) {
+            if (initial) showAlert((data && data.error) || 'Could not load Minecraft chat.', false);
+            return;
+        }
+        appendMessages(data.messages || [], initial);
+        renderSettings(data.settings || {}, data.channels || []);
+        // The linking card pickers are populated once (and after
+        // a save), never on every poll, so a choice being made is
+        // never clobbered.
+        if (!linkLoaded) {
+            renderLinkSettings(data.settings || {}, data.channels || [], roles);
+            linkLoaded = true;
+        }
+        const lede = $('minecraft-chat-lede');
+        if (!knownIds.size) {
+            lede.textContent = 'No chat yet — messages from Minecraft, Discord, and this page will show up here.';
+        } else {
+            lede.textContent = knownIds.size + ' message' + (knownIds.size === 1 ? '' : 's') + ' in the last 7 days.';
+        }
+    }
+
+    async function loadStatus() {
+        const data = await getJson('/api/minecraft/' + guildId + '/status');
+        if (data && data.ok) renderStatus(data);
+    }
+
+    async function loadLinks() {
+        const data = await getJson('/api/minecraft/' + guildId + '/links');
+        if (data && data.ok) {
+            if (data.roles) roles = data.roles;
+            renderLinks(data);
+        }
+        await loadNexus();
+    }
+
+    function renderNexus(data) {
+        const managersEl = $('minecraft-nexus-managers');
+        const managers = data.region_managers || [];
+        managersEl.innerHTML = '';
+        if (!managers.length) {
+            managersEl.textContent = 'No region managers yet.';
+        } else {
+            for (const manager of managers) {
+                const div = document.createElement('div');
+                const span = document.createElement('span');
+                span.textContent = (manager.mc_name ? manager.mc_name + ' — ' : '')
+                    + 'Discord ' + manager.discord_id
+                    + (manager.is_seed ? ' — seed manager' : '');
+                div.appendChild(span);
+                if (!manager.is_seed) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'hv-btn';
+                    btn.textContent = 'Remove';
+                    btn.style.marginLeft = '8px';
+                    btn.addEventListener('click', () => removeManager(manager.discord_id, manager.mc_name));
+                    div.appendChild(btn);
+                }
+                managersEl.appendChild(div);
+            }
+        }
+        const pick = $('minecraft-nexus-manager-pick');
+        const current = pick.value;
+        pick.innerHTML = '';
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Pick a linked account...';
+        pick.appendChild(placeholder);
+        const managerIds = new Set(managers.map((m) => String(m.discord_id)));
+        for (const link of nexusLinks) {
+            if (managerIds.has(String(link.discord_id))) continue;
+            const opt = document.createElement('option');
+            opt.value = link.discord_id;
+            opt.textContent = link.mc_name + ' — Discord ' + link.discord_id;
+            pick.appendChild(opt);
+        }
+        pick.value = current;
+        const permsEl = $('minecraft-nexus-permissions');
+        const grants = data.mc_permissions || [];
+        permsEl.innerHTML = '';
+        if (!grants.length) {
+            permsEl.textContent = 'Nobody holds a Minecraft permission node yet.';
+        } else {
+            for (const grant of grants) {
+                const div = document.createElement('div');
+                const span = document.createElement('span');
+                span.textContent = (grant.mc_name ? grant.mc_name + ' — ' : '')
+                    + 'Discord ' + grant.discord_id + ': ' + grant.permission
+                    + (grant.allowed ? '' : ' (denied)');
+                div.appendChild(span);
+                if (grant.allowed) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'hv-btn';
+                    btn.textContent = 'Revoke';
+                    btn.style.marginLeft = '8px';
+                    btn.addEventListener('click', () => revokeMcPermission(grant.discord_id, grant.permission, grant.mc_name));
+                    div.appendChild(btn);
+                }
+                permsEl.appendChild(div);
+            }
+        }
+    }
+
+    async function loadNexus() {
+        const data = await getJson('/api/minecraft/' + guildId + '/nexus');
+        if (data && data.ok) renderNexus(data);
+    }
+
+    function formatSchematicSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function renderSchematics(data) {
+        const note = $('minecraft-schematics-note');
+        const form = $('minecraft-schematics-form');
+        const list = $('minecraft-schematics-list');
+        list.innerHTML = '';
+        if (!data || !data.ok) {
+            form.hidden = true;
+            note.textContent = (data && data.error)
+                || 'Could not load the schematics.';
+            list.textContent = '';
+            return;
+        }
+        if (!data.can_edit) {
+            form.hidden = true;
+            note.textContent = 'You do not hold the havenly.mc.edit permission, so schematics are hidden. Ask a region manager to grant it in-game.';
+            list.textContent = '';
+            return;
+        }
+        form.hidden = false;
+        note.textContent = '';
+        const schematics = data.schematics || [];
+        if (!schematics.length) {
+            list.textContent = 'No schematics stored yet.';
+            return;
+        }
+        for (const schematic of schematics) {
+            const when = schematic.created_at_ms
+                ? new Date(schematic.created_at_ms).toLocaleDateString()
+                : '';
+            const div = document.createElement('div');
+            const span = document.createElement('span');
+            span.textContent = schematic.name
+                + ' — ' + formatSchematicSize(schematic.size)
+                + ' — uploaded by ' + (schematic.uploaded_by || 'unknown')
+                + (when ? ' — ' + when : '');
+            div.appendChild(span);
+            const download = document.createElement('a');
+            download.className = 'hv-btn';
+            download.style.marginLeft = '8px';
+            download.textContent = 'Download';
+            download.href = '/api/minecraft/' + guildId
+                + '/schematics/download/'
+                + encodeURIComponent(schematic.name);
+            div.appendChild(download);
+            const mine = schematic.uploaded_by_discord_id
+                && String(schematic.uploaded_by_discord_id) === String(data.discord_id);
+            if (mine || data.can_manage) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'hv-btn';
+                btn.textContent = 'Delete';
+                btn.style.marginLeft = '8px';
+                btn.addEventListener('click', () => deleteSchematic(schematic.name));
+                div.appendChild(btn);
+            }
+            list.appendChild(div);
+        }
+    }
+
+    async function loadSchematics() {
+        try {
+            const data = await getJson('/api/minecraft/' + guildId + '/schematics');
+            renderSchematics(data);
+        } catch (e) {
+            renderSchematics(null);
+        }
+    }
+
+    async function uploadSchematic(event) {
+        event.preventDefault();
+        const fileInput = $('minecraft-schematics-file');
+        if (!fileInput.files.length) return;
+        showAlert('', true);
+        const btn = $('minecraft-schematics-submit');
+        btn.disabled = true;
+        try {
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            const name = $('minecraft-schematics-name').value.trim();
+            if (name) formData.append('name', name);
+            const r = await fetch('/api/minecraft/' + guildId + '/schematics/upload', {
+                method: 'POST', credentials: 'same-origin',
+                headers: {'X-CSRF-Token': csrfToken},
+                body: formData,
+            });
+            const data = await r.json().catch(() => null);
+            if (!r.ok || !data || !data.ok) {
+                showAlert((data && data.error) || 'Could not upload that schematic.', false);
+                return;
+            }
+            fileInput.value = '';
+            $('minecraft-schematics-name').value = '';
+            await loadSchematics();
+            showAlert('Schematic ' + data.schematic.name + ' uploaded.', true);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function deleteSchematic(name) {
+        if (!window.confirm('Delete schematic ' + name + '?')) return;
+        showAlert('', true);
+        const result = await postJson('/api/minecraft/' + guildId + '/schematics/delete', {name: name});
+        if (!result.r.ok || !result.data || !result.data.ok) {
+            showAlert((result.data && result.data.error) || 'Could not delete that schematic.', false);
+            return;
+        }
+        await loadSchematics();
+        showAlert('Schematic ' + name + ' deleted.', true);
+    }
+
+    async function addManager(event) {
+        event.preventDefault();
+        const discordId = $('minecraft-nexus-manager-pick').value;
+        if (!discordId) return;
+        showAlert('', true);
+        const result = await postJson('/api/minecraft/' + guildId + '/nexus/managers', {discord_id: discordId});
+        if (!result.r.ok || !result.data || !result.data.ok) {
+            showAlert((result.data && result.data.error) || 'Could not add that region manager.', false);
+            return;
+        }
+        renderNexus(result.data);
+        showAlert('Region manager added.', true);
+    }
+
+    async function removeManager(discordId, mcName) {
+        if (!window.confirm('Remove region manager ' + (mcName || ('Discord ' + discordId)) + '?')) return;
+        showAlert('', true);
+        const result = await postJson('/api/minecraft/' + guildId + '/nexus/managers/' + discordId + '/remove', {});
+        if (!result.r.ok || !result.data || !result.data.ok) {
+            showAlert((result.data && result.data.error) || 'Could not remove that region manager.', false);
+            return;
+        }
+        renderNexus(result.data);
+        showAlert('Region manager removed.', true);
+    }
+
+    async function revokeMcPermission(discordId, permission, mcName) {
+        if (!window.confirm('Revoke ' + permission + ' from ' + (mcName || ('Discord ' + discordId)) + '?')) return;
+        showAlert('', true);
+        const result = await postJson('/api/minecraft/' + guildId + '/nexus/permissions/revoke', {discord_id: discordId, permission: permission});
+        if (!result.r.ok || !result.data || !result.data.ok) {
+            showAlert((result.data && result.data.error) || 'Could not revoke that permission.', false);
+            return;
+        }
+        renderNexus(result.data);
+        showAlert(permission + ' revoked.', true);
+    }
+
+    async function loadAll(manual) {
+        await Promise.all([loadChat(false), loadStatus(), loadLinks()]);
+        // The 5 s poll passes no argument; only the Refresh
+        // button reloads schematics (see init).
+        if (manual) await loadSchematics();
+    }
+
+    async function postJson(url, body) {
+        const r = await fetch(url, {
+            method: 'POST', credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken},
+            body: JSON.stringify(body),
+        });
+        const data = await r.json().catch(() => null);
+        return {r: r, data: data};
+    }
+
+    function roleValue(selectId, inputId) {
+        const roleSelect = $(selectId);
+        return roleSelect.hidden
+            ? $(inputId).value.trim()
+            : roleSelect.value;
+    }
+
+    async function saveLinkSettings(event) {
+        event.preventDefault();
+        showAlert('', true);
+        const result = await postJson('/api/minecraft/' + guildId + '/link-settings', {
+            link_channel_id: $('minecraft-link-channel').value,
+            report_channel_id: $('minecraft-report-channel').value,
+            report_role_id: roleValue('minecraft-report-role', 'minecraft-report-role-id'),
+            unlink_request_role_id: roleValue('minecraft-unlink-role', 'minecraft-unlink-role-id'),
+            done_channel_id: $('minecraft-done-channel').value,
+        });
+        if (!result.r.ok || !result.data || !result.data.ok) {
+            showAlert((result.data && result.data.error) || 'Could not save the linking settings.', false);
+            return;
+        }
+        if (result.data.roles) roles = result.data.roles;
+        renderLinkSettings(result.data.settings || {}, result.data.channels || [], result.data.roles || roles);
+        showAlert('Linking settings saved.', true);
+    }
+
+    async function unlinkLink(discordId, mcName) {
+        if (!window.confirm('Unlink ' + mcName + ' (Discord ' + discordId + ')? They will need to link again if they want it back.')) return;
+        showAlert('', true);
+        const result = await postJson('/api/minecraft/' + guildId + '/links/' + discordId + '/unlink', {});
+        if (!result.r.ok || !result.data || !result.data.ok) {
+            showAlert((result.data && result.data.error) || 'Could not unlink that account.', false);
+            return;
+        }
+        await loadLinks();
+        showAlert(mcName + ' unlinked.', true);
+    }
+
+    async function markReportDone(reportId) {
+        if (!window.confirm('Mark report #' + reportId + ' done? It will move to the done list.')) return;
+        showAlert('', true);
+        const result = await postJson('/api/minecraft/' + guildId + '/reports/' + reportId + '/done', {});
+        if (!result.r.ok || !result.data || !result.data.ok) {
+            showAlert((result.data && result.data.error) || 'Could not mark that report done.', false);
+            return;
+        }
+        await loadLinks();
+        let message = 'Report #' + reportId + ' marked done.';
+        if (result.data.done_channel_id && !result.data.done_posted) {
+            message += ' The done notice could not be posted: ' + (result.data.done_error || 'unknown reason.');
+        }
+        showAlert(message, true);
+    }
+
+    async function postLinkEmbed() {
+        showAlert('', true);
+        const result = await postJson('/api/minecraft/' + guildId + '/link-post', {});
+        if (!result.r.ok || !result.data || !result.data.ok) {
+            showAlert((result.data && result.data.error) || 'Could not post the linking embed.', false);
+            return;
+        }
+        let message = 'Linking embed posted.';
+        if (result.data.staff_message_id) {
+            message += ' Staff lookup panel posted too.';
+        } else if (result.data.staff_error) {
+            message += ' ' + result.data.staff_error;
+        }
+        showAlert(message, true);
+    }
+
+    async function saveStatusSettings(event) {
+        event.preventDefault();
+        showAlert('', true);
+        const result = await postJson('/api/minecraft/' + guildId + '/status-settings', {
+            status_channel_id: $('minecraft-status-channel').value,
+            status_interval_minutes: $('minecraft-status-interval').value,
+            status_enabled: $('minecraft-status-enabled').checked,
+        });
+        if (!result.r.ok || !result.data || !result.data.ok) {
+            showAlert((result.data && result.data.error) || 'Could not save the status settings.', false);
+            return;
+        }
+        renderStatusBoard(result.data.settings || {});
+        showAlert('Status settings saved.', true);
+    }
+
+    async function postStatusNow() {
+        showAlert('', true);
+        const result = await postJson('/api/minecraft/' + guildId + '/status-post', {});
+        if (!result.r.ok || !result.data || !result.data.ok) {
+            showAlert((result.data && result.data.error) || 'Could not post the status embed.', false);
+            return;
+        }
+        showAlert('Status embed posted.', true);
+    }
+
+    async function stopStatus() {
+        showAlert('', true);
+        const result = await postJson('/api/minecraft/' + guildId + '/status-settings', {
+            status_enabled: false,
+        });
+        if (!result.r.ok || !result.data || !result.data.ok) {
+            showAlert((result.data && result.data.error) || 'Could not stop the status board.', false);
+            return;
+        }
+        renderStatusBoard(result.data.settings || {});
+        showAlert('Status board stopped.', true);
+    }
+
+    async function saveSettings(event) {
+        event.preventDefault();
+        showAlert('', true);
+        const channelId = $('minecraft-channel').value;
+        const enabled = $('minecraft-enabled').checked;
+        const r = await fetch('/api/minecraft/' + guildId + '/settings', {
+            method: 'POST', credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken},
+            body: JSON.stringify({channel_id: channelId, enabled: enabled}),
+        });
+        const data = await r.json().catch(() => null);
+        if (!r.ok || !data || !data.ok) {
+            showAlert((data && data.error) || 'Could not save the relay settings.', false);
+            return;
+        }
+        renderSettings(data.settings || {}, data.channels || []);
+        showAlert(channelId ? 'Relay channel saved.' : 'Relay channel cleared — the relay is paused.', true);
+    }
+
+    async function sendMessage(event) {
+        event.preventDefault();
+        const input = $('minecraft-message');
+        const text = input.value.trim();
+        if (!text) return;
+        const btn = $('minecraft-send-submit');
+        btn.disabled = true;
+        try {
+            const r = await fetch('/api/minecraft/' + guildId + '/send', {
+                method: 'POST', credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken},
+                body: JSON.stringify({message: text}),
+            });
+            const data = await r.json().catch(() => null);
+            if (!r.ok || !data || !data.ok) {
+                showAlert((data && data.error) || 'Could not send that message.', false);
+                return;
+            }
+            input.value = '';
+            $('minecraft-count').textContent = '0 / 500';
+            if (data.message) appendMessages([data.message], false);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function init() {
+        try {
+            const csrf = await getJson('/api/csrf');
+            csrfToken = csrf.csrf_token;
+            if (!csrfToken) throw new Error('Unable to initialize security token. Please reload the page.');
+        } catch (e) {
+            showAlert('Could not start the Minecraft page: ' + e.message, false);
+            return;
+        }
+        // Server name, same as the sticky page.
+        try {
+            const guild = await getJson('/api/servers/' + guildId);
+            const server = (guild && guild.server) || guild;
+            if (server && server.name) {
+                $('server-name').textContent = server.name;
+            } else {
+                $('server-name').textContent = '';
+            }
+        } catch (e) { $('server-name').textContent = ''; }
+        await loadLinks();
+        await loadChat(true);
+        await loadStatus();
+        // Schematics load once, not on the 5 s poll: the edit
+        // check asks the bridge for the member each time.
+        await loadSchematics();
+        // 5 s poll. Only the log div, the status line, and the
+        // read-only links/reports lists are ever re-rendered, so
+        // text typed in the send box or the interval input is
+        // never clobbered.
+        pollTimer = setInterval(loadAll, 5000);
+        $('minecraft-settings-form').addEventListener('submit', saveSettings);
+        $('minecraft-link-form').addEventListener('submit', saveLinkSettings);
+        $('minecraft-nexus-manager-form').addEventListener('submit', addManager);
+        $('minecraft-schematics-form').addEventListener('submit', uploadSchematic);
+        $('minecraft-link-post').addEventListener('click', postLinkEmbed);
+        $('minecraft-status-form').addEventListener('submit', saveStatusSettings);
+        $('minecraft-status-post').addEventListener('click', postStatusNow);
+        $('minecraft-status-stop').addEventListener('click', stopStatus);
+        $('minecraft-send-form').addEventListener('submit', sendMessage);
+        $('minecraft-message').addEventListener('input', (e) => {
+            $('minecraft-count').textContent = e.target.value.length + ' / 500';
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+
+</body>
+</html>

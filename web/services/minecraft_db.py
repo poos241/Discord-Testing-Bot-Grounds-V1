@@ -20,6 +20,13 @@ Havenly Nexus 1.3.0 (2026-12-02) also adds:
   - mc_hopper_links: hoppers feeding locked containers.
   MC permission nodes live in the existing command_permissions
   table (see MC_PERMISSION_NODES below) -- no new table.
+Schematics (2026-12-12) also add:
+  - mc_schematics: WorldEdit .schem files shared between the
+    Minecraft page and the mod. Files live on disk under
+    web/uploads/mc_schematics; the row stores the filename only.
+    This table is NOT in _TABLE_DDL: it is created by the manual
+    DDL in web/services/mc_schematics.sql, and every schematic
+    method degrades with SchematicTableMissing until it exists.
 
 Connection model: same as cogs/Sticky/database.py -- one lazily
 created psycopg connection, serialised by a threading.Lock. The
@@ -34,7 +41,10 @@ Retention: mc_chat_log rows older than 7 days are pruned on insert
 are pruned on poll.
 """
 
+import datetime
 import json
+import os
+import re
 import threading
 import uuid
 
@@ -307,6 +317,7 @@ MC_PERMISSION_NODES = (
     "havenly.mc.edit",
     "havenly.mc.fly",
     "havenly.mc.vanish",
+    "havenly.mc.haven",
 )
 MC_REGION_BUILD = "havenly.mc.region.build"
 MC_REGION_MANAGE = "havenly.mc.region.manage"
@@ -314,6 +325,7 @@ MC_LOCK_BYPASS = "havenly.mc.lock.bypass"
 MC_EDIT = "havenly.mc.edit"
 MC_FLY = "havenly.mc.fly"
 MC_VANISH = "havenly.mc.vanish"
+MC_HAVEN = "havenly.mc.haven"
 
 # Region-manager seed: Emily + the Little Haven owner, on both
 # guilds (the only live link row is in the test guild, and perms
@@ -325,7 +337,7 @@ SEED_MC_MANAGER_GUILDS = (1318042499784249415, 557680433245061130)
 _TOGGLE_KEYS = (
     "allow_doors", "allow_buttons",
     "allow_containers", "allow_levers",
-    "allow_mobs",
+    "allow_mobs", "allow_lightning",
 )
 
 _CHAT_COLS = (
@@ -450,8 +462,9 @@ def _row_to_chat(row):
 
 
 def _clean_toggles(raw):
-    """A toggles dict with all four keys as booleans. Missing
-    or non-boolean values read as False (the mod's default)."""
+    """A toggles dict with every toggle key as a boolean.
+    Missing or non-boolean values read as False (the mod's
+    default)."""
     toggles = raw if isinstance(raw, dict) else {}
     return {key: bool(toggles.get(key)) for key in _TOGGLE_KEYS}
 
@@ -522,6 +535,110 @@ def _row_to_hopper(row):
     out["owner_uuid"] = str(out["owner_uuid"])
     out["created_at_ms"] = int(out["created_at_ms"])
     return out
+
+
+# Schematics: 16 MB cap on the decoded .schem file, both the
+# web upload and the mod save. Files live under
+# web/uploads/mc_schematics, named <uuid4 hex>.schem; the DB
+# row stores that filename only, never a user-supplied path
+# (same pattern as game-item photos in web/services/game_db.py).
+SCHEMATIC_MAX_BYTES = 16 * 1024 * 1024
+SCHEMATIC_NAME_MAX = 128
+_BOT_DIR = os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SCHEMATIC_DIR = os.path.join(
+    _BOT_DIR, "web", "uploads", "mc_schematics")
+
+_SCHEMATIC_NAME_RE = re.compile(r"^[A-Za-z0-9 _.\-]+$")
+
+
+class SchematicTableMissing(Exception):
+    """mc_schematics has not been created yet (manual DDL in
+    web/services/mc_schematics.sql). Callers turn this into a
+    clear 503 instead of crashing the page."""
+
+
+class SchematicOwnerConflict(Exception):
+    """A schematic name is already taken by someone else."""
+
+
+def sanitize_schematic_name(raw):
+    """(name, error) -- a schematic name with any trailing
+    .schem stripped. Only letters, numbers, spaces, dots,
+    dashes and underscores; no path separators, no leading
+    dot, at least one letter or number, max 128 chars."""
+    if not isinstance(raw, str):
+        return None, "Schematic name is required."
+    name = raw.strip()
+    if "/" in name or "\\" in name:
+        return None, (
+            "Schematic names cannot contain path separators.")
+    if name.lower().endswith(".schem"):
+        name = name[:-len(".schem")].strip()
+    if not name:
+        return None, "Schematic name is required."
+    if len(name) > SCHEMATIC_NAME_MAX:
+        return None, (
+            "Schematic name is too long: %d characters, the"
+            " limit is %d." % (len(name), SCHEMATIC_NAME_MAX))
+    if not _SCHEMATIC_NAME_RE.match(name):
+        return None, (
+            "Schematic names may only use letters, numbers,"
+            " spaces, dots, dashes and underscores.")
+    if name.startswith(".") or not any(
+            ch.isalnum() for ch in name):
+        return None, "That is not a usable schematic name."
+    return name, None
+
+
+_SCHEMATIC_COLS = (
+    "id, name, filename, size_bytes,"
+    " uploaded_by_discord_id, uploaded_by_mc_uuid,"
+    " uploaded_by_name, source,"
+    " (extract(epoch from created_at) * 1000)::bigint"
+    "   AS created_at_ms,"
+    " (extract(epoch from updated_at) * 1000)::bigint"
+    "   AS updated_at_ms"
+)
+
+
+def _row_to_schematic(row):
+    """One mc_schematics row as JSON. name has no .schem
+    extension; size is bytes; created_at is ISO 8601 UTC and
+    created_at_ms the same instant in millis."""
+    if row is None:
+        return None
+    out = dict(row)
+    out["id"] = int(out["id"])
+    out["size"] = int(out["size_bytes"])
+    out["size_bytes"] = int(out["size_bytes"])
+    out["uploaded_by"] = out.get("uploaded_by_name") or ""
+    out["uploaded_by_discord_id"] = (
+        str(out["uploaded_by_discord_id"])
+        if out.get("uploaded_by_discord_id") is not None
+        else None)
+    out["uploaded_by_mc_uuid"] = (
+        str(out["uploaded_by_mc_uuid"])
+        if out.get("uploaded_by_mc_uuid") is not None else None)
+    out["created_at_ms"] = int(out["created_at_ms"])
+    out["updated_at_ms"] = int(out["updated_at_ms"])
+    out["created_at"] = datetime.datetime.fromtimestamp(
+        out["created_at_ms"] / 1000,
+        datetime.timezone.utc).isoformat()
+    return out
+
+
+def schematic_file_path(filename):
+    """Full path of a stored schematic file, or None when the
+    stored filename would escape SCHEMATIC_DIR."""
+    base = os.path.basename(str(filename or ""))
+    if not base or base in (".", ".."):
+        return None
+    resolved_dir = os.path.realpath(SCHEMATIC_DIR)
+    resolved = os.path.realpath(os.path.join(resolved_dir, base))
+    if os.path.commonpath([resolved, resolved_dir]) != resolved_dir:
+        return None
+    return resolved
 
 
 class MinecraftRelayDatabase:
@@ -1363,6 +1480,164 @@ class MinecraftRelayDatabase:
                  int(container_z), str(owner_uuid)),
             ).fetchone()
             return _row_to_hopper(row)
+
+    # ----- schematics (.schem files, web page + mod) -----
+
+    def _schematic_query(self, conn, sql, params=()):
+        """conn.execute for mc_schematics, turning a missing
+        table into SchematicTableMissing. Caller holds the
+        lock and passes a live connection."""
+        try:
+            return conn.execute(sql, params)
+        except Exception as exc:
+            if (getattr(exc, "sqlstate", None) == "42P01"
+                    or type(exc).__name__ == "UndefinedTable"):
+                raise SchematicTableMissing(
+                    "Schematic storage is not set up yet -- the"
+                    " mc_schematics table has not been created.")
+            raise
+
+    def list_schematics(self):
+        """All stored schematics, by name (case-insensitive)."""
+        with self._lock:
+            conn = self._ensure()
+            rows = self._schematic_query(
+                conn,
+                "SELECT " + _SCHEMATIC_COLS +
+                " FROM mc_schematics ORDER BY lower(name)",
+            ).fetchall()
+            return [_row_to_schematic(r) for r in rows]
+
+    def get_schematic(self, name):
+        """One schematic by name (case-insensitive), or None.
+        name must already be sanitized."""
+        with self._lock:
+            conn = self._ensure()
+            row = self._schematic_query(
+                conn,
+                "SELECT " + _SCHEMATIC_COLS +
+                " FROM mc_schematics WHERE name_key = %s",
+                (str(name).lower(),),
+            ).fetchone()
+            return _row_to_schematic(row)
+
+    def save_schematic(self, name, data, uploaded_by_discord_id,
+                       uploaded_by_mc_uuid, uploaded_by_name,
+                       source):
+        """Store one .schem file under a sanitized name. The
+        same owner (same Discord id or same MC UUID) may
+        overwrite their own schematic; a name owned by someone
+        else raises SchematicOwnerConflict. Returns the row."""
+        with self._lock:
+            conn = self._ensure()
+            existing = self._schematic_query(
+                conn,
+                "SELECT " + _SCHEMATIC_COLS +
+                " FROM mc_schematics WHERE name_key = %s",
+                (str(name).lower(),),
+            ).fetchone()
+            existing = _row_to_schematic(existing)
+            if existing is not None:
+                same_discord = (
+                    existing["uploaded_by_discord_id"] is not None
+                    and uploaded_by_discord_id is not None
+                    and existing["uploaded_by_discord_id"]
+                    == str(uploaded_by_discord_id))
+                same_uuid = (
+                    existing["uploaded_by_mc_uuid"] is not None
+                    and uploaded_by_mc_uuid is not None
+                    and existing["uploaded_by_mc_uuid"].lower()
+                    == str(uploaded_by_mc_uuid).lower())
+                if not (same_discord or same_uuid):
+                    raise SchematicOwnerConflict(
+                        "A schematic named %s already exists and"
+                        " belongs to %s. Pick a different name."
+                        % (existing["name"],
+                           existing["uploaded_by"] or "someone else"))
+            os.makedirs(SCHEMATIC_DIR, exist_ok=True)
+            filename = uuid.uuid4().hex + ".schem"
+            path = os.path.join(SCHEMATIC_DIR, filename)
+            with open(path, "wb") as handle:
+                handle.write(data)
+            try:
+                row = self._schematic_query(
+                    conn,
+                    "INSERT INTO mc_schematics"
+                    " (name, name_key, filename, size_bytes,"
+                    "  uploaded_by_discord_id,"
+                    "  uploaded_by_mc_uuid, uploaded_by_name,"
+                    "  source)"
+                    " VALUES (%s, %s, %s, %s, %s, %s::uuid, %s, %s)"
+                    " ON CONFLICT (name_key) DO UPDATE SET"
+                    " name = EXCLUDED.name,"
+                    " filename = EXCLUDED.filename,"
+                    " size_bytes = EXCLUDED.size_bytes,"
+                    " uploaded_by_discord_id ="
+                    "  EXCLUDED.uploaded_by_discord_id,"
+                    " uploaded_by_mc_uuid ="
+                    "  EXCLUDED.uploaded_by_mc_uuid,"
+                    " uploaded_by_name ="
+                    "  EXCLUDED.uploaded_by_name,"
+                    " source = EXCLUDED.source,"
+                    " updated_at = now()"
+                    " RETURNING " + _SCHEMATIC_COLS,
+                    (str(name), str(name).lower(), filename,
+                     len(data),
+                     (int(uploaded_by_discord_id)
+                      if uploaded_by_discord_id is not None
+                      else None),
+                     (str(uploaded_by_mc_uuid)
+                      if uploaded_by_mc_uuid else None),
+                     str(uploaded_by_name or ""),
+                     str(source)),
+                ).fetchone()
+            except Exception:
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+                raise
+            if existing is not None:
+                old_path = schematic_file_path(
+                    existing["filename"])
+                if old_path and old_path != path:
+                    try:
+                        os.remove(old_path)
+                    except OSError:
+                        pass
+            return _row_to_schematic(row)
+
+    def delete_schematic(self, name):
+        """Delete one schematic row and its file. Returns the
+        deleted row, or None. Ownership is checked by the
+        caller before this runs."""
+        with self._lock:
+            conn = self._ensure()
+            row = self._schematic_query(
+                conn,
+                "DELETE FROM mc_schematics WHERE name_key = %s"
+                " RETURNING " + _SCHEMATIC_COLS,
+                (str(name).lower(),),
+            ).fetchone()
+            deleted = _row_to_schematic(row)
+            if deleted is not None:
+                path = schematic_file_path(deleted["filename"])
+                if path:
+                    try:
+                        os.remove(path)
+                    except OSError:
+                        pass
+            return deleted
+
+    def read_schematic_bytes(self, schematic):
+        """The stored file's bytes, or None when the file is
+        missing on disk."""
+        path = schematic_file_path(
+            (schematic or {}).get("filename"))
+        if path is None or not os.path.isfile(path):
+            return None
+        with open(path, "rb") as handle:
+            return handle.read()
 
     # ----- Nexus permission nodes on command_permissions -----
 
