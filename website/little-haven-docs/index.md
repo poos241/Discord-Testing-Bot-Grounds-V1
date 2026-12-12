@@ -33,7 +33,7 @@ keep inventory is on — you keep your items when you die.
 
 1. Link your Minecraft account in our Discord, using the linking
    system there.
-2. Ask to be whitelisted — ping Purekush, or a mod, after linking.
+2. Ask to be whitelisted — ping purekush, or a mod, after linking.
 3. Once you are whitelisted, join at **170.23.116.209:25690** in
    Minecraft 1.18.2 with this pack installed.
 
@@ -68,7 +68,7 @@ Its commands are in [Havenly Nexus](./havenly-nexus.md).
 | [Quality of Life](./quality-of-life.md) | Small mods that make everyday play easier, prettier, or more fun. (22 mods) |
 | [Performance](./performance.md) | Mods that make the game start faster and use less memory. (3 mods) |
 | [Libraries & APIs](./libraries.md) | Helper mods other mods need. Nothing to play with — do not remove them. (15 mods) |
-| [Havenly Nexus](./havenly-nexus.md) | The server mod: protected areas, chest locks, permissions, editing, and flight. |
+| [Havenly Nexus](./havenly-nexus.md) | The server mod: protected areas, chest locks, permissions, editing, flight, vanish, and Haven Mode. |
 | [Mod Index](./mod-index.md) | All 114 mods, A to Z. |
 
 ## About this guide
@@ -77,5 +77,5 @@ Every mod in the pack is listed, with the version that is actually in
 the pack and a link to its CurseForge page. Where a detail could not be
 verified from the mod's own page, the entry says so instead of
 guessing. If something in game does not match what is written here,
-the mod's CurseForge page is the next place to look — and tell Purekush,
+the mod's CurseForge page is the next place to look — and tell purekush,
 so the guide can be fixed.

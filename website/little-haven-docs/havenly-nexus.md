@@ -2,7 +2,8 @@
 
 Havenly Nexus is the server-side mod that runs on the Little Haven server.
 It links Minecraft to Discord, protects areas, locks chests, and gives
-staff a small set of built-in edit and flight tools.
+staff a small set of built-in tools: editing, flight, vanish, and
+Haven Mode.
 
 **Players install nothing extra for it.** Nexus lives only on the server.
 You join with the normal modpack and it just works.
@@ -29,17 +30,18 @@ You join with the normal modpack and it just works.
 
 ## Permission nodes
 
-There are six permission nodes. They are granted with
+There are seven permission nodes. They are granted with
 `/nexus perms add` (see below) or from the web UI.
 
 | Node | What it lets you do |
 |---|---|
 | `havenly.mc.region.build` | Build (break and place blocks) inside protected areas. |
-| `havenly.mc.region.manage` | Create and delete regions, change region toggles, and grant or remove permission nodes. Held by Purekush and the Little Haven owner. |
+| `havenly.mc.region.manage` | Create and delete regions, change region toggles, and grant or remove permission nodes. Held by purekush and the Little Haven owner. |
 | `havenly.mc.lock.bypass` | Staff: open, break, or unlock any locked container. |
-| `havenly.mc.edit` | Use `/nexus edit ...` and the edit wand. |
+| `havenly.mc.edit` | Use `/nexus edit ...`, the edit wand, and schematics. |
 | `havenly.mc.fly` | Turn on moderator flight with `/nexus fly`. |
 | `havenly.mc.vanish` | Turn on vanish with `/nexus vanish`. |
+| `havenly.mc.haven` | Turn on Haven Mode with `/nexus haven` (no damage or hunger). |
 
 ## Protecting an area — `/nexus region`
 
@@ -49,10 +51,12 @@ Regions are boxes marked by two corners. Inside a region, breaking and
 placing blocks is blocked for everyone who does not hold that region's
 build node. Doors, buttons, levers, and containers are also blocked
 unless their toggle is turned on. Mobs do not spawn inside a region
-unless its mobs toggle is turned on. Explosions, fire spread, lightning
-starting fires, and mob griefing (for example creepers and endermen)
-are blocked inside regions too. If regions overlap, any region that
-says no wins.
+unless its mobs toggle is turned on. Explosions and mob griefing (for
+example creepers and endermen) are blocked inside regions too. Fires
+can be lit inside a region — for a fireplace in a build, say — but
+they never spread and never burn blocks. Lightning cannot light fires
+inside a region unless its lightning toggle is turned on. If regions
+overlap, any region that says no wins.
 
 When a region is created, a glowing particle border draws around its
 edges for about 30 seconds so everyone can see what is protected.
@@ -67,7 +71,7 @@ edges for about 30 seconds so everyone can see what is protected.
 | `/nexus region list` | List all regions the mod knows about. | `/nexus region list` |
 | `/nexus region info <name>` | Show a region's corners, toggles, build permission, and any regions overlapping it. | `/nexus region info Main_Spawn` |
 | `/nexus region show <name>` | Draw the region's outline with particles for about 30 seconds. | `/nexus region show Main_Spawn` |
-| `/nexus region toggle <name> <doors\|buttons\|containers\|levers\|mobs> <true\|false>` | Let everyone use one thing inside a region, or let mobs spawn there. Everything else stays blocked. | `/nexus region toggle Main_Spawn containers true` |
+| `/nexus region toggle <name> <doors\|buttons\|containers\|levers\|mobs\|lightning> <true\|false>` | Let everyone use one thing inside a region, let mobs spawn there, or let lightning light fires there. Everything else stays blocked. | `/nexus region toggle Main_Spawn containers true` |
 
 Worked example — protect spawn, then let players open chests there:
 
@@ -171,8 +175,8 @@ while chopping wood.
 | `/nexus edit replace <from> <to>` | Replace only `<from>` blocks inside the selection. | `/nexus edit replace dirt grass_block` |
 | `/nexus edit walls <block>` | Fill only the four side walls of the selection. No floor, no ceiling. | `/nexus edit walls oak_planks` |
 | `/nexus edit hollow <block>` | Fill the walls, floor, and ceiling; clear the inside to air. | `/nexus edit hollow stone_bricks` |
-| `/nexus edit copy` | Copy the selection into your clipboard. | `/nexus edit copy` |
-| `/nexus edit paste` | Paste the clipboard with pos1 as the origin. Set pos1 where you want the copy to land first. | `/nexus edit paste` |
+| `/nexus edit copy` | Copy the selection into your clipboard — everything, 1-for-1: blocks, chest contents, sign text, beds, doors, and the mobs, animals, and NPCs inside it. | `/nexus edit copy` |
+| `/nexus edit paste` | Paste the clipboard relative to where you are standing. Copy in one spot, walk somewhere else, and paste it there. | `/nexus edit paste` |
 | `/nexus edit undo` | Undo your last edit. | `/nexus edit undo` |
 | `/nexus edit redo` | Redo an edit you undid. | `/nexus edit redo` |
 
@@ -189,11 +193,32 @@ as `stone[axis=y]`.
 /nexus edit set air
 ```
 
+### Schematics
+
+Schematics are saved builds in the standard `.schem` format — the
+same format WorldEdit uses — so a build saved here can be used in
+other worlds, and `.schem` files from elsewhere can be brought in.
+
+| Command | What it does | Example |
+|---|---|---|
+| `/nexus edit list` | List the schematics you can load, from the server folder and the website. | `/nexus edit list` |
+| `/nexus edit load <name>` | Load a schematic into your clipboard, ready to paste. | `/nexus edit load spawn-shop` |
+| `/nexus edit save <name>` | Save your clipboard as a schematic on the website, where you can download it. | `/nexus edit save my-house` |
+
+There are two places schematics live. Files dropped into the
+`nexus-schematics` folder on the server (in the server root, next to
+`mods`) can be loaded in-game. Schematics can also be uploaded,
+listed, downloaded, and deleted on the Minecraft page of the web UI —
+that needs the `havenly.mc.edit` node. `/nexus edit save` puts your
+copy on the website side. Loading checks the server folder first, then
+the website, and tells you which one it came from.
+
 ### Limits and safety
 
 - **At most 32,768 blocks per edit** by default (the server config can
   change it, up to a hard cap of 100,000). A bigger selection is
-  refused whole — nothing changes.
+  refused whole — nothing changes. The same limit applies to loading
+  and pasting schematics.
 - **At most 3 undo steps** are kept per player by default.
 - **Both corners must be in the same dimension**, inside the world
   height, and every chunk in the selection must already be loaded.
@@ -201,18 +226,25 @@ as `stone[axis=y]`.
   wrong — which corner is missing, whether the corners are in
   different dimensions, or how big the selection is compared with
   the limit.
-- **Every block is checked before anything changes.** If any block is
-  inside a protected region you cannot build in, or is a locked
-  container you do not own, the whole edit is refused and nothing
-  changes.
-- **Chests, furnaces, signs, and other block-entity blocks are
-  skipped, not deleted.** The rest of the edit still runs, and the
-  message tells you how many were skipped. You also cannot create a
-  block-entity block with an edit (for example you cannot
-  `/nexus edit set chest`).
-- **Undo and redo store block types only, not chest contents.**
-  Copy and paste are the same — they copy block types, not what is
-  inside a container.
+- **Pasting checks every block before anything changes.** If any
+  block would land inside a protected region you cannot build in, or
+  on a locked container you do not own, the whole paste is refused
+  and nothing changes. Copying does not need region build permission
+  — it only looks — but copying a locked container you do not own
+  needs `havenly.mc.lock.bypass`, or the copy is refused.
+- **`set`, `replace`, `walls`, and `hollow` skip chests, furnaces,
+  signs, and other block-entity blocks** instead of deleting them.
+  The rest of the edit still runs, and the message tells you how many
+  were skipped. You also cannot create a block-entity block with
+  those commands (for example you cannot `/nexus edit set chest`).
+  Copy, paste, and schematics are different — they carry
+  block-entity blocks and everything inside them.
+- **Copy, paste, undo, and redo are 1-for-1.** Chest contents, sign
+  text, and the mobs, animals, and NPCs in the selection all come
+  along. Players are never copied. One copy can hold at most 512
+  mobs and other entities. Pasted containers come out unlocked —
+  locks do not copy over, so lock them again after pasting if you
+  need to.
 - Your selection, clipboard, and undo history are kept only for your
   session. They are gone when you log out.
 
@@ -244,13 +276,38 @@ the admin stick's vanish, which is separate and unchanged.
 | `/nexus vanish` | Turn vanish on if it is off, off if it is on. | `/nexus vanish` |
 | `/nexus vanish on` | Turn vanish on. | `/nexus vanish on` |
 | `/nexus vanish off` | Turn vanish off. | `/nexus vanish off` |
-| `/nexus vanish info` | Show whether vanish is on. | `/nexus vanish info` |
+| `/nexus vanish list on\|off` | Also hide from the player list while vanished. | `/nexus vanish list on` |
+| `/nexus vanish mode on\|off` | Vanish mode: spectator flight, so you can fly through blocks. Turning it on also turns vanish on. | `/nexus vanish mode on` |
+| `/nexus vanish info` | Show whether vanish, list hiding, and vanish mode are on. | `/nexus vanish info` |
 
 Vanish makes you invisible **and** hides the items you are holding and
-wearing from everyone else — armour and held items do not show up. It
-is remembered the same way flight is: it stays on when you log out and
-back in, when you die and respawn, and when you change game mode. It
-is taken away if the vanish node is removed from you.
+wearing from everyone else — armour and held items do not show up,
+even when you switch items. With list hiding on, you also disappear
+from everyone else's player list. Vanish mode puts you in spectator
+mode so you can fly through blocks to look around; turning it off
+puts you back in the game mode you were in before, still vanished
+until you turn vanish off. Vanish and both options are remembered
+the same way flight is: they stay on when you log out and back in,
+when you die and respawn, and when you change game mode. Vanish is
+taken away if the vanish node is removed from you.
+
+## Haven Mode — `/nexus haven`
+
+Needs `havenly.mc.haven`.
+
+| Command | What it does | Example |
+|---|---|---|
+| `/nexus haven` | Turn Haven Mode on if it is off, off if it is on. | `/nexus haven` |
+| `/nexus haven on` | Turn Haven Mode on. | `/nexus haven on` |
+| `/nexus haven off` | Turn Haven Mode off. | `/nexus haven off` |
+| `/nexus haven info` | Show whether Haven Mode is on. | `/nexus haven info` |
+
+In Haven Mode you cannot be hurt and you never need to eat — no fall
+damage, no mob or player damage, no fire, lava, drowning, or hunger.
+Only two things can still kill you: a mod running `/kill` on you, and
+falling through the world into the void. It is remembered the same
+way flight and vanish are, and it is taken away if the node is
+removed from you.
 
 ## Relay — `/mcrelay`
 
@@ -302,14 +359,32 @@ right-click the opposite corner. Then:
 /nexus edit set air
 ```
 
+### Save a build as a schematic
+
+```
+/nexus edit wand
+```
+Left-click one corner of the build, right-click the opposite corner.
+Then:
+
+```
+/nexus edit copy
+/nexus edit save my-house
+```
+
+The schematic lands on the website's Minecraft page, where you can
+download it as a `.schem` file. Load it back any time with
+`/nexus edit load my-house`, then `/nexus edit paste` where you want
+it.
+
 ### Give someone the edit tools
 
 ```
 /nexus perms add moonworlf havenly.mc.edit
 ```
 
-They can then use `/nexus edit ...` and the wand. Take it away with
-`/nexus perms remove moonworlf havenly.mc.edit`.
+They can then use `/nexus edit ...`, the wand, and schematics. Take
+it away with `/nexus perms remove moonworlf havenly.mc.edit`.
 
 ### Give someone flight
 
@@ -326,5 +401,15 @@ off at once.
 /nexus perms add moonworlf havenly.mc.vanish
 ```
 
-They can then use `/nexus vanish`. Removing the node turns their
-vanish off.
+They can then use `/nexus vanish`, plus `/nexus vanish list on` to
+hide from the player list and `/nexus vanish mode on` to fly through
+blocks. Removing the node turns their vanish off.
+
+### Give someone Haven Mode
+
+```
+/nexus perms add moonworlf havenly.mc.haven
+```
+
+They can then use `/nexus haven`. Removing the node turns Haven Mode
+off.
