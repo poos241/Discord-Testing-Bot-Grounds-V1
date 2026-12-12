@@ -332,7 +332,7 @@ Op-only (permission level 3).
 ### Let someone build inside protected areas
 
 ```
-/nexus perms add moonworlf havenly.mc.region.build
+/nexus perms add Purekush241 havenly.mc.region.build
 ```
 
 ### Lock a chest and share it with a friend
@@ -343,7 +343,7 @@ Op-only (permission level 3).
 Click the chest. Then:
 
 ```
-/lock share moonworlf
+/lock share Purekush241
 ```
 Click the same chest.
 
@@ -380,16 +380,16 @@ it.
 ### Give someone the edit tools
 
 ```
-/nexus perms add moonworlf havenly.mc.edit
+/nexus perms add Purekush241 havenly.mc.edit
 ```
 
 They can then use `/nexus edit ...`, the wand, and schematics. Take
-it away with `/nexus perms remove moonworlf havenly.mc.edit`.
+it away with `/nexus perms remove Purekush241 havenly.mc.edit`.
 
 ### Give someone flight
 
 ```
-/nexus perms add moonworlf havenly.mc.fly
+/nexus perms add Purekush241 havenly.mc.fly
 ```
 
 They can then use `/nexus fly`. Removing the node turns their flight
@@ -398,7 +398,7 @@ off at once.
 ### Give someone vanish
 
 ```
-/nexus perms add moonworlf havenly.mc.vanish
+/nexus perms add Purekush241 havenly.mc.vanish
 ```
 
 They can then use `/nexus vanish`, plus `/nexus vanish list on` to
