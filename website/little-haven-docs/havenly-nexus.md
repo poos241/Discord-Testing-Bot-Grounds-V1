@@ -35,7 +35,7 @@ There are six permission nodes. They are granted with
 | Node | What it lets you do |
 |---|---|
 | `havenly.mc.region.build` | Build (break and place blocks) inside protected areas. |
-| `havenly.mc.region.manage` | Create and delete regions, change region toggles, and grant or remove permission nodes. Held by Emily and the Little Haven owner. |
+| `havenly.mc.region.manage` | Create and delete regions, change region toggles, and grant or remove permission nodes. Held by Purekush and the Little Haven owner. |
 | `havenly.mc.lock.bypass` | Staff: open, break, or unlock any locked container. |
 | `havenly.mc.edit` | Use `/nexus edit ...` and the edit wand. |
 | `havenly.mc.fly` | Turn on moderator flight with `/nexus fly`. |
