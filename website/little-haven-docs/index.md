@@ -33,7 +33,7 @@ keep inventory is on — you keep your items when you die.
 
 1. Link your Minecraft account in our Discord, using the linking
    system there.
-2. Ask to be whitelisted — ping Emily, or a mod, after linking.
+2. Ask to be whitelisted — ping Purekush, or a mod, after linking.
 3. Once you are whitelisted, join at **170.23.116.209:25690** in
    Minecraft 1.18.2 with this pack installed.
 
@@ -77,5 +77,5 @@ Every mod in the pack is listed, with the version that is actually in
 the pack and a link to its CurseForge page. Where a detail could not be
 verified from the mod's own page, the entry says so instead of
 guessing. If something in game does not match what is written here,
-the mod's CurseForge page is the next place to look — and tell Emily,
+the mod's CurseForge page is the next place to look — and tell Purekush,
 so the guide can be fixed.
