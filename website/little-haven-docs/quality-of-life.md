@@ -47,7 +47,7 @@ Small mods that make everyday play easier, prettier, or more fun.
 - Plush toys you can place around your base, such as Sponta, Hatsune Sponta, Bumbo_Cool, Floofy Loofy Gaming, and Big Chungu
 - Paintings of the same characters
 - A large set of music discs, mostly songs and memes
-- The mod files contain no crafting recipes for the plushes or paintings — they come from the creative inventory. The characters also have spawn eggs: Sponta, Hatsune Sponta, Bumbo, Big Chungu, and Floofy Loofy
+- The mod files contain no crafting recipes for the plushes or paintings. In survival, you can get the plushies by killing the characters where they spawn from a dungeon spawner — they drop their spawn egg. The characters with spawn eggs are Sponta, Hatsune Sponta, Bumbo, Big Chungu, and Floofy Loofy
 **Commands / keys:** None.
 
 
@@ -79,13 +79,13 @@ Small mods that make everyday play easier, prettier, or more fun.
 ## Bluie's Thigh Highs {#keep-inventory-always}
 **Author:** BluieChuie | **Version in this pack:** BluieThighHighMod1.18.2.jar | **CurseForge:** https://www.curseforge.com/minecraft/mc-mods/bluies-thigh-high-mod
 **Wiki:** —
-**What it does:** This mod adds 28 pairs of thigh highs for your character. They are made to fit the player model. They sit in the boot slot, so you wear them like boots.
+**What it does:** This mod adds 28 pairs of thigh highs for your character. They are made to fit the player model. They go in the leggings slot, not the boots slot.
 **You'll notice:**
 - 28 colours and patterns, including white, black, red, blue, pink, purple, rainbow, and a blank pair with no stripes
 - Pride flag pairs, including the trans flag and the ace flag
 - Fun pairs, including bee, fox, and American flag designs
 - How to get each pair: plain pairs are crafted from two matching wool stacked in a column; special pairs are shapeless combinations — for example, the rainbow pair needs six coloured pairs, and the fox pair needs a white pair plus red and white dye. Check JEI for each pair's exact recipe
-**Commands / keys:** None. Wear them in the boot slot.
+**Commands / keys:** None. Wear them in the leggings slot.
 
 
 ## Bottle Your Xp {#emoji-type}
@@ -194,6 +194,7 @@ Small mods that make everyday play easier, prettier, or more fun.
 - No more creeper or TNT holes to fill in with dirt
 - Explosions still hurt players, they just do not break blocks
 - Covers creepers, TNT, TNT minecarts, end crystals, and ghasts
+- Also covers beds used in the Nether and the End, so bed explosions there do not break blocks either
 **Commands / keys:** None.
 
 
@@ -262,7 +263,7 @@ Small mods that make everyday play easier, prettier, or more fun.
 **You'll notice:**
 - Free hats, wings, shields, and cloaks
 - A library of over 1,000 designs built in
-- Upload your own cloak texture, seen by all MoreCosmetics users
+- Upload your own cloak texture. Note: testing on this server suggests other players may not be able to see your cosmetics in game — that is still being checked, so treat cosmetics as mostly for your own view for now
 - Nametag styles and fonts you can pick from
 - You can make your own cosmetics in Blockbench with the MoreCosmetics plugin
 **Commands / keys:** Press `M` to open the MoreCosmetics UI, or go to Skin Customization. You can change the key in the settings.

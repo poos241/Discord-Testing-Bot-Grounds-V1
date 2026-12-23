@@ -1,9 +1,9 @@
 # Havenly Nexus — Command Reference
 
 Havenly Nexus is the server-side mod that runs on the Little Haven server.
-It links Minecraft to Discord, protects areas, locks chests, and gives
-staff a small set of built-in tools: editing, flight, vanish, and
-Haven Mode.
+It links Minecraft to Discord, protects areas, lets players claim
+their own land, locks chests, and gives staff a small set of
+built-in tools: editing, flight, vanish, and Haven Mode.
 
 **Players install nothing extra for it.** Nexus lives only on the server.
 You join with the normal modpack and it just works.
@@ -30,7 +30,7 @@ You join with the normal modpack and it just works.
 
 ## Permission nodes
 
-There are seven permission nodes. They are granted with
+There are eight permission nodes. They are granted with
 `/nexus perms add` (see below) or from the web UI.
 
 | Node | What it lets you do |
@@ -38,6 +38,7 @@ There are seven permission nodes. They are granted with
 | `havenly.mc.region.build` | Build (break and place blocks) inside protected areas. |
 | `havenly.mc.region.manage` | Create and delete regions, change region toggles, and grant or remove permission nodes. Held by purekush and the Little Haven owner. |
 | `havenly.mc.lock.bypass` | Staff: open, break, or unlock any locked container. |
+| `havenly.mc.claim.bypass` | Staff: build inside player land claims and delete them. The region build node does not do this. |
 | `havenly.mc.edit` | Use `/nexus edit ...`, the edit wand, and schematics. |
 | `havenly.mc.fly` | Turn on moderator flight with `/nexus fly`. |
 | `havenly.mc.vanish` | Turn on vanish with `/nexus vanish`. |
@@ -92,6 +93,66 @@ inside an overlapping region with a different build permission, the
 message says which one.
 
 Region changes are refused while the web UI is down.
+
+## Player land claims — `/claim`
+
+Everyone can claim land for their home. No Discord link and no
+permission node is needed. You get **one claim**, up to **200 by 200
+blocks**, and it runs the **full height** of the world, bedrock to
+sky, so nobody can dig under or build over your base. A claim cannot
+overlap another player's claim or a staff region — if your marked
+area touches one, the claim is refused and the message names whose
+land or which region is in the way.
+
+Only you and the players you trust can build in your claim or open
+containers there. Everyone else can walk through, but cannot break,
+place, or open anything. If you turn on public access with
+`/claim toggle`, everyone can use doors, buttons, and levers in your
+claim — containers stay private either way, and a locked container
+still needs its lock's owner or members.
+
+Explosions and fire damage are blocked inside claims. Fire will not
+stay lit in a claim at all, so a decorative fireplace fire inside a
+claim goes out too — campfires work fine. Mobs still spawn normally,
+since it is your home, not spawn. Walking into or out of a claim (or
+a staff region) shows a short notice above your hotbar naming whose
+land you are in.
+
+| Command | What it does | Example |
+|---|---|---|
+| `/claim tool` | Get the Claim Tool, a wooden axe renamed "Claim Tool" with no enchants. Left-click one corner of your land, right-click the opposite corner. | `/claim tool` |
+| `/claim pos1` | Or stand at one corner and run this. | `/claim pos1` |
+| `/claim pos2` | Stand at the opposite corner and run this. Once both corners are set, a glowing outline shows the area you are about to claim. | `/claim pos2` |
+| `/claim create` | Claim the marked area. | `/claim create` |
+| `/claim show` | Draw your claim's outline with particles for about 30 seconds. | `/claim show` |
+| `/claim trust <player>` | Let that player build in your claim. | `/claim trust moonworlf` |
+| `/claim untrust <player>` | Take that away again. | `/claim untrust moonworlf` |
+| `/claim toggle` | Turn public doors, buttons, and levers in your claim on or off. | `/claim toggle` |
+| `/claim info` | See whose land you are standing in. | `/claim info` |
+| `/claim list` | See your claim and who you trust. | `/claim list` |
+| `/claim delete` | Remove your claim. Run it twice within 30 seconds to confirm. | `/claim delete` |
+
+The Claim Tool is always in claim mode. There is no toggle to turn
+it off, and switching gamemode changes nothing. Clicks with it never
+break, place, or open anything, so you cannot hurt your own build
+while marking corners. It is not the edit wand and cannot be mistaken
+for one, so staff can carry both axes safely.
+
+Staff who need to help inside claims hold the separate
+`havenly.mc.claim.bypass` node. The region build node does **not**
+get into claims, so someone given build permission to help at spawn
+cannot build on your land. A claim bypass holder standing in someone
+else's claim can also delete it with `/claim delete`, with the same
+run-twice confirm.
+
+Worked example — claim your home plot and let a friend build with you:
+
+```
+/claim tool
+(left-click one corner, right-click the opposite corner)
+/claim create
+/claim trust moonworlf
+```
 
 ## Locking a container — `/lock`
 
@@ -404,6 +465,19 @@ off at once.
 They can then use `/nexus vanish`, plus `/nexus vanish list on` to
 hide from the player list and `/nexus vanish mode on` to fly through
 blocks. Removing the node turns their vanish off.
+
+### Claim your home plot
+
+```
+/claim tool
+(left-click one corner, right-click the opposite corner)
+/claim create
+/claim show
+```
+
+The outline after the second corner shows exactly what you are about
+to claim, and `/claim show` redraws your claim's border any time.
+`/claim trust <player>` lets a friend build with you.
 
 ### Give someone Haven Mode
 

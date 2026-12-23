@@ -55,8 +55,8 @@ Kitchens, crops, coffee, sweets, and handy farm tools.
 - Coffee press, coffee machine, blender, and ice cream maker
 - Coloured stools you can sit on
 - A barista villager job, with the coffee machine as its work block — villagers buy and sell mod items, and wandering traders can sell coffee fruit
-- Bunny, fox, cat, and devil ears and tails, coloured thigh highs, shoes, maid dresses, headbands, and bunny girl suits
-- Outfit boosts: bunny gives jump boost and no fall damage, fox gives speed, cat pushes creepers away, devil stops piglins attacking, maid can show a cute ":3" message
+- Fox and cat ears and tails, coloured thigh highs, shoes, maid dresses, and headbands. Our server runs an older version of the mod, so the bunny and devil outfits (ears, tails, and bunny girl suits) are **not** in this pack
+- Outfit boosts: fox gives speed, cat pushes creepers away, maid can show a cute ":3" message
 **Commands / keys:** None.
 
 
@@ -93,7 +93,8 @@ Kitchens, crops, coffee, sweets, and handy farm tools.
 - The pet makes a happy sound
 - The pet may heal a little
 - You may gain experience from patting
-**Commands / keys:** Shift + left-click on a tamed cat or wolf. In this version only cats and wolves can be patted — the mod files contain no fox support, and foxes were only added as pattable pets in a later version (1.20.1-1.2.0).
+**Warning:** Shift + **right**-click does not pat — it **permanently untames** the animal. With unkillable pets on this server there is no undoing that, so be careful which button you press.
+**Commands / keys:** Shift + left-click on a tamed cat or wolf to pat. Shift + right-click permanently untames. In this version only cats and wolves can be patted — the mod files contain no fox support, and foxes were only added as pattable pets in a later version (1.20.1-1.2.0).
 
 
 ## Rubber Duck {#playdate}
@@ -102,6 +103,7 @@ Kitchens, crops, coffee, sweets, and handy farm tools.
 **What it does:** This mod adds a rubber duck you can use and play with. It also works with redstone, so you can use it in simple circuits. It is a small fun mod, not a farming mod.
 **You'll notice:**
 - A rubber duck you can place and use
+- You can also put the duck on your head and wear it
 - The duck gives and takes a redstone signal when used
 - Ducks can rarely show up on zombies and skeletons
 - Ducks can also turn up in dungeon chests

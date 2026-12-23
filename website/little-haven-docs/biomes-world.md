@@ -96,9 +96,10 @@ New places to explore, new animals to meet, and the helpers that make new biomes
 ## Silveroak Outpost {#mermod-neoforge}
 **Author:** RoShioLeo | **Version in this pack:** SilveroakOutpost-Forge-1.18.2-1.1.6-Release.jar | **CurseForge:** https://www.curseforge.com/minecraft/mc-mods/silveroak-outpost
 **Wiki:** —
-**What it does:** This is a helper mod that other mods use to read the world around them, like temperature, rain, and dampness. It adds nothing you can see or use by itself.
+**What it does:** This is a helper mod that other mods use to read the world around them, like temperature, rain, and dampness. Most of it works in the background, but it does add one item you can use yourself: a thermometer for gauging the temperature around you.
 **You'll notice:**
-- Nothing directly — it works in the background for other mods
+- Thermometers, used to gauge temperature
+- Otherwise nothing directly — the rest works in the background for other mods
 **Commands / keys:** None.
 
 
